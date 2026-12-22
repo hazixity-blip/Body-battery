@@ -1,5 +1,5 @@
-const VER='1.1';
-const NEWS={'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
+const VER='1.2';
+const NEWS={'1.2':['The background now follows your accent colour'],'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
 const ACC={Teal:'#14545a',Blue:'#2457a6',Plum:'#6d3b7c',Rose:'#a5355a',Green:'#35682d',Brown:'#7a4a22'};
 const KEY='battery-v1';
 let db={days:{},map:[],dump:'',notes:''};
@@ -13,7 +13,7 @@ function look(){const p=pref(),r=document.documentElement,isDark=p.theme=='Dark'
 r.dataset.theme=isDark?'dark':'light';r.style.fontSize=p.size=='Large'?'18px':p.size=='Extra large'?'20px':'';
 let c=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:ACC.Teal,x=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 if(isDark)x=x.map(n=>Math.round(n+(255-n)*.5));
-r.style.setProperty('--main',`rgb(${x})`);r.style.setProperty('--on',x[0]*.299+x[1]*.587+x[2]*.114>140?'#08191b':'#fff');
+r.style.setProperty('--acc',c);r.style.setProperty('--main',`rgb(${x})`);r.style.setProperty('--on',x[0]*.299+x[1]*.587+x[2]*.114>140?'#08191b':'#fff');
 document.querySelector('[name=theme-color]').content=c}
 dark.addEventListener('change',look);
 async function check(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();up.hidden=j.version==VER}catch(e){}}

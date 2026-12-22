@@ -15,4 +15,6 @@ input:not([type=checkbox]),textarea,select{width:100%}button{cursor:pointer}butt
 .row{display:flex;gap:6px;align-items:center;margin:5px 0}.row>*{flex:1}.row>span{flex:0 0 52px;font-size:.85rem;color:var(--mute)}
 svg{width:100%}nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:4px}nav button{flex:1;border:0}
 small,p.m{color:var(--mute)}
+:root{--acc:#14545a;--bg:color-mix(in srgb,var(--acc) 9%,#fff);--card:#fff;--line:color-mix(in srgb,var(--acc) 24%,#fff);--ink:#17191b;--mute:#54595e}
+html[data-theme=dark]{--bg:color-mix(in srgb,var(--acc) 20%,#0d0e10);--card:color-mix(in srgb,var(--acc) 30%,#15171a);--line:color-mix(in srgb,var(--acc) 50%,#25282b);--ink:#f1f2f3;--mute:#bcc1c5}
 </style></head><body><div id="up" role="status" hidden>An update is ready. <button id="reload">Refresh</button></div><main id="v"></main><nav id="n"></nav><script src="app.js"></script></body></html>
