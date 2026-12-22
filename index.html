@@ -17,4 +17,16 @@ svg{width:100%}nav{position:fixed;bottom:0;left:0;right:0;display:flex;backgroun
 small,p.m{color:var(--mute)}
 :root{--acc:#14545a;--bg:color-mix(in srgb,var(--acc) 9%,#fff);--card:#fff;--line:color-mix(in srgb,var(--acc) 24%,#fff);--ink:#17191b;--mute:#54595e}
 html[data-theme=dark]{--bg:color-mix(in srgb,var(--acc) 20%,#0d0e10);--card:color-mix(in srgb,var(--acc) 30%,#15171a);--line:color-mix(in srgb,var(--acc) 50%,#25282b);--ink:#f1f2f3;--mute:#bcc1c5}
-</style></head><body><div id="up" role="status" hidden>An update is ready. <button id="reload">Refresh</button></div><main id="v"></main><nav id="n"></nav><script src="app.js"></script></body></html>
+.bat{height:44px;border:3px solid var(--main);border-radius:10px;padding:4px;margin:10px 0}
+.bat i{display:block;height:100%;width:var(--to);border-radius:4px;background:var(--main);animation:fill .7s ease-out}
+@keyframes fill{from{width:var(--from)}}
+button{transition:transform .15s,background .25s,color .25s}button:active{transform:scale(.9)}button.on{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.12)}}
+.enter>*{animation:rise .4s ease-out backwards}.enter>:nth-child(n+4){animation-delay:.08s}.enter>:nth-child(n+8){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.enter polyline{stroke-dasharray:1;animation:line 1s ease-out}@keyframes line{from{stroke-dashoffset:1}}
+details[open]>:not(summary){animation:rise .3s}#up:not([hidden]){animation:rise .4s}
+html.still *,html.still *::before{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#ob{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}#ob[hidden]{display:none}#ob>div{max-width:480px;margin:auto}#ob label{display:block;margin:12px 0}
+</style></head><body><div id="up" role="status" hidden>An update is ready. <button id="reload">Refresh</button></div><div id="ob" role="dialog" aria-modal="true" aria-label="Welcome and setup" hidden></div><main id="v"></main><nav id="n"></nav><script src="app.js"></script></body></html>
