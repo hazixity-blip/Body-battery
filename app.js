@@ -1,9 +1,28 @@
+const VER='1.1';
+const NEWS={'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
+const ACC={Teal:'#14545a',Blue:'#2457a6',Plum:'#6d3b7c',Rose:'#a5355a',Green:'#35682d',Brown:'#7a4a22'};
 const KEY='battery-v1';
 let db={days:{},map:[],dump:'',notes:''};
 try{db={...db,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){document.title='Not saving!'}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let date=iso(new Date()),tab='Today';
+const pref=()=>db.pref||={};
+let date=iso(new Date()),tab=['Today','Do','Faith','Map'].includes(pref().start)?pref().start:'Today';
+const dark=matchMedia('(prefers-color-scheme:dark)');
+function look(){const p=pref(),r=document.documentElement,isDark=p.theme=='Dark'||(p.theme!='Light'&&dark.matches);
+r.dataset.theme=isDark?'dark':'light';r.style.fontSize=p.size=='Large'?'18px':p.size=='Extra large'?'20px':'';
+let c=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:ACC.Teal,x=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+if(isDark)x=x.map(n=>Math.round(n+(255-n)*.5));
+r.style.setProperty('--main',`rgb(${x})`);r.style.setProperty('--on',x[0]*.299+x[1]*.587+x[2]*.114>140?'#08191b':'#fff');
+document.querySelector('[name=theme-color]').content=c}
+dark.addEventListener('change',look);
+async function check(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();up.hidden=j.version==VER}catch(e){}}
+const pick=(k,label,o)=>`<label>${label}<select data-pref="${k}">${o.map(x=>`<option ${pref()[k]==x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+function settings(){const p=pref();return `<h2>What’s new ${db.seen==VER?'':'<small>(new)</small>'}</h2>${Object.entries(NEWS).map(([v,l],i)=>`<details data-news ${i?'':'data-latest'}><summary>Version ${v}</summary><ul>${l.map(t=>`<li>${t}</li>`).join('')}</ul></details>`).join('')}
+<h2>Make it yours</h2><section><label>Your name<input data-pref="name" value="${esc(p.name)}"></label>
+<p>Accent colour</p><div class="row" style="flex-wrap:wrap">${Object.entries(ACC).map(([n,c])=>`<button data-acc="${c}" aria-pressed="${(p.accent||ACC.Teal)==c}" style="border:3px solid ${c}">${(p.accent||ACC.Teal)==c?'✓ ':''}${n}</button>`).join('')}</div>
+<label>Or pick any colour<input type="color" data-pref="accent" value="${esc(p.accent||ACC.Teal)}"></label>
+${pick('theme','Appearance',['Auto','Light','Dark'])}${pick('size','Text size',['Normal','Large','Extra large'])}${pick('start','Open the app on',['Today','Do','Faith','Map'])}</section>`}
 const day=()=>db.days[date]||={blocks:{},pray:{},cycle:'',wake:'',notes:''};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BL=[...Array(12)].map((_,i)=>String(i*2).padStart(2,'0'));
@@ -21,7 +40,7 @@ const rate=(v,attr)=>`<div class="row" style="flex:3">${[1,2,3,4,5].map(n=>`<but
 function graph(){const p=BL.map((h,i)=>[i,day().blocks[h]?.r]).filter(x=>x[1]).map(([i,r])=>[20+i*29,110-r*20]);
 return `<svg viewBox="0 0 350 115" role="img" aria-label="Energy graph">${[1,2,3,4,5].map(n=>`<path d="M16 ${110-n*20}H345" stroke="var(--line)"/><text x="0" y="${114-n*20}" font-size="11" fill="var(--mute)">${n}</text>`).join('')}<polyline fill="none" stroke="var(--sun)" stroke-width="3" points="${p.join(' ')}"/>${p.map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="4" fill="var(--main)"/>`).join('')}</svg>`}
 function Today(){const d=day(),now=String(Math.floor(new Date().getHours()/2)*2).padStart(2,'0');
-return `<h1>How’s your battery?</h1><input type="date" id="date" value="${date}">
+return `<h1>${pref().name?esc(pref().name)+', how':'How'}’s your battery?</h1><input type="date" id="date" value="${date}">
 <div class="row"><input data-d="cycle" placeholder="Cycle day" value="${esc(d.cycle)}"><input data-d="wake" type="time" aria-label="Wake-up time" value="${esc(d.wake)}"></div>
 <p class="m">Body check: heavy eyes, yawning, foggy, hard to start? More of these means a lower number.</p>
 <section>${graph()}</section>
@@ -34,7 +53,7 @@ return `<h1>Prayer-time day</h1><p class="m">${date}. Tick, then rate.</p>${PR.m
 function verdict(a){const s=a.tries.filter(t=>t.b&&t.a);if(!s.length)return 'Not rated yet';const x=s.reduce((n,t)=>n+t.a-t.b,0)/s.length,v=x>=1?'Gives':x<=-1?'Drains':'Neutral';return `${v}${s.length<3?' (early, '+s.length+' of 3 tries)':''}`}
 function Map(){return `<h1>Drain or give?</h1><p class="m">Rate before, 10–30 min after, and next morning.</p><div class="row"><input id="task" placeholder="Activity, e.g. Painting"><button id="add">Add</button></div>${db.map.map((a,i)=>{const t=a.tries.at(-1);return `<section><b>${esc(a.name)}</b>: ${verdict(a)}${['b','a','m'].map((f,j)=>`<div class="row"><span>${['Before','After','Next day'][j]}</span>${rate(t[f],`data-m="${i}" data-f="${f}"`)}</div>`).join('')}<div class="row"><button data-w="${i}" class="${a.worth?'on':''}">Worth it</button><button data-new="${i}">New try</button></div></section>`}).join('')}`}
 function More(){const all=Object.entries(db.days).sort().reverse().slice(0,30);
-return `<h1>History and backup</h1><section>${all.map(([k,d])=>{const r=Object.values(d.blocks).map(b=>b.r).filter(Boolean);return `<div class="row"><button data-go="${k}">${k}</button><div>${r.length?'Average '+(r.reduce((a,b)=>a+b)/r.length).toFixed(1):'No ratings'}</div></div>`}).join('')||'Your logged days will show here.'}</section>
+return `${settings()}<h1>History and backup</h1><section>${all.map(([k,d])=>{const r=Object.values(d.blocks).map(b=>b.r).filter(Boolean);return `<div class="row"><button data-go="${k}">${k}</button><div>${r.length?'Average '+(r.reduce((a,b)=>a+b)/r.length).toFixed(1):'No ratings'}</div></div>`}).join('')||'Your logged days will show here.'}</section>
 <div class="row"><button id="exp">Export backup</button></div><label>Import backup<input type="file" id="imp" accept=".json"></label><h2>My reminders and duas</h2><textarea rows="6" data-g="notes">${esc(db.notes)}</textarea>
 <p><small>Data stays on this device. General information, not medical advice. Tired for weeks despite rest, or low mood that stays: see a doctor.</small></p>`}
 const V={Today,Do,Faith,Map,More};
@@ -42,7 +61,9 @@ function draw(){const open=[...document.querySelectorAll('details[data-k][open]'
 v.innerHTML=V[tab]();if(had)document.querySelectorAll('details[data-k]').forEach(e=>e.open=open.includes(e.dataset.k));
 n.innerHTML=Object.keys(V).map(t=>`<button data-tab="${t}" class="${t==tab?'on':''}">${t}</button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset,num=+s.n;
-if(s.tab){tab=s.tab;v.innerHTML='';draw();scrollTo(0,0);return}
+if(b.id=='reload'){location.reload();return}
+if(s.acc){pref().accent=s.acc;look()}
+if(s.tab){if(s.tab=='More'){setTimeout(()=>{db.seen=VER;save()})}tab=s.tab;v.innerHTML='';draw();scrollTo(0,0);return}
 if(s.b){const x=day().blocks[s.b]||={};x.r=x.r==num?0:num}
 if(s.t){const x=day().blocks[s.t]||={};x.t=!x.t}
 if(s.p){const x=day().pray[s.p]||={};x.done=!x.done}
@@ -54,8 +75,8 @@ if(b.id=='add'&&task.value.trim())db.map.push({name:task.value.trim(),tries:[{da
 if(s.go){date=s.go;tab='Today';v.innerHTML=''}
 if(b.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='battery-backup-'+date+'.json';a.click();return}
 save();draw()});
-document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(s.d)day()[s.d]=t.value;else if(s.g)db[s.g]=t.value;else if(s.code)(day().blocks[s.code]||={}).code=t.value;else return;save()});
+document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(s.pref){pref()[s.pref]=t.value;look();save();return}if(s.d)day()[s.d]=t.value;else if(s.g)db[s.g]=t.value;else if(s.code)(day().blocks[s.code]||={}).code=t.value;else return;save()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id=='date'&&t.value){date=t.value;v.innerHTML='';draw()}
-if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.days||!Array.isArray(j.map))throw 0;if(confirm('Replace current data with this backup?')){db=j;save();draw()}}catch(x){alert('That file is not a Battery backup.')}}});
-draw();
+if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.days||!Array.isArray(j.map))throw 0;if(confirm('Replace current data with this backup?')){db={dump:'',notes:'',...j};look();save();draw()}}catch(x){alert('That file is not a Battery backup.')}}});
+look();draw();check();setInterval(check,18e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
