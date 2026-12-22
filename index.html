@@ -29,4 +29,6 @@ details[open]>:not(summary){animation:rise .3s}#up:not([hidden]){animation:rise 
 html.still *,html.still *::before{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #ob{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}#ob[hidden]{display:none}#ob>div{max-width:480px;margin:auto}#ob label{display:block;margin:12px 0}
+section,details{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 2px;margin:0}
+.ar{font-size:1.5rem;line-height:2;text-align:right;margin:8px 0}.big{width:180px;height:180px;border-radius:50%;display:block;margin:12px auto;font-size:3rem;background:var(--main);color:var(--on)}.wide{display:block;width:100%;text-align:left;margin:6px 0}
 </style></head><body><div id="up" role="status" hidden>An update is ready. <button id="reload">Refresh</button></div><div id="ob" role="dialog" aria-modal="true" aria-label="Welcome and setup" hidden></div><main id="v"></main><nav id="n"></nav><script src="app.js"></script></body></html>
