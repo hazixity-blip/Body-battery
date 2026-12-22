@@ -1,0 +1,61 @@
+const KEY='battery-v1';
+let db={days:{},map:[],dump:'',notes:''};
+try{db={...db,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){document.title='Not saving!'}};
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let date=iso(new Date()),tab='Today';
+const day=()=>db.days[date]||={blocks:{},pray:{},cycle:'',wake:'',notes:''};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BL=[...Array(12)].map((_,i)=>String(i*2).padStart(2,'0'));
+const PR=['Tahajjud','Fajr','Duha','Dhuhr','Asr','Maghrib','Isha','Quran'];
+const CARDS={
+T:['Tense and wired','Chores, gardening, clean the fish tank, walk or stairs, tidy, sort tools.','Not now: important messages, big decisions, rushed study, sharp tools with shaky hands.','Focus 10 min, then breathe','As-Salam, Al-Latif, Hasbunallahu wa ni’mal wakeel'],
+5:['Buzzing','Pick one: hard Biotech concepts, book drafting, college first draft, trickiest project part.','Save chores and admin for later.','Focus 40–50 min, break 10','Say no to new commitments while buzzing.'],
+4:['Alert','Pick one: college editing, Psychology, project work, Biotech revision, book planning, etching or leather.','Save chores for later.','Focus 30–40 min, break 5–10',''],
+3:['Okay','Familiar assignments, academy admin, flashcards, painting, leather prep, replies.','Save new concepts and big decisions.','Focus 20–25 min, break 5',''],
+2:['Sluggish','Gardening, fish care, light chores, plan tomorrow, listen to a lecture, easy painting.','No sharp tools, hard study or big decisions.','Focus 10–15 min, break 5','Try a 5-minute reset first.'],
+1:['Drained','Water and food, feed the fish, one tiny chore, or nap 10–20 min (early afternoon).','Rest is the task. Rating 1 is information, not failure.','5–10 min, then rest','Ya Hayyu Ya Qayyum, bi rahmatika astagheeth']};
+const RESET={Sleepy:'Cool water on your face, stretch, daylight. Longer: brisk walk or a 10–20 min early-afternoon nap.',Tense:'5 slow breaths, in 4 out 6. Walk, write the worry and one step. Evening: warm shower, chamomile, slow dhikr.',Low:'Name it. Hand on chest. Sunlight, and message or call one safe person.',Snappy:'Stop, sip water, long exhale. Don’t send it yet. Walk, then reread.',Overloaded:'Eyes off screens. Brain dump, then pick one next step.','Can’t start':'Open the file, set 2 minutes. You may stop after.'};
+const LV='C caffeine, PT peppermint, CT chamomile, CS cold shower, WS warm shower, W walk, N nap, L sunlight, S salah/dhikr';
+const rate=(v,attr)=>`<div class="row" style="flex:3">${[1,2,3,4,5].map(n=>`<button ${attr} data-n="${n}" class="${v==n?'on':''}" aria-pressed="${v==n}">${n}</button>`).join('')}</div>`;
+function graph(){const p=BL.map((h,i)=>[i,day().blocks[h]?.r]).filter(x=>x[1]).map(([i,r])=>[20+i*29,110-r*20]);
+return `<svg viewBox="0 0 350 115" role="img" aria-label="Energy graph">${[1,2,3,4,5].map(n=>`<path d="M16 ${110-n*20}H345" stroke="var(--line)"/><text x="0" y="${114-n*20}" font-size="11" fill="var(--mute)">${n}</text>`).join('')}<polyline fill="none" stroke="var(--sun)" stroke-width="3" points="${p.join(' ')}"/>${p.map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="4" fill="var(--main)"/>`).join('')}</svg>`}
+function Today(){const d=day(),now=String(Math.floor(new Date().getHours()/2)*2).padStart(2,'0');
+return `<h1>How’s your battery?</h1><input type="date" id="date" value="${date}">
+<div class="row"><input data-d="cycle" placeholder="Cycle day" value="${esc(d.cycle)}"><input data-d="wake" type="time" aria-label="Wake-up time" value="${esc(d.wake)}"></div>
+<p class="m">Body check: heavy eyes, yawning, foggy, hard to start? More of these means a lower number.</p>
+<section>${graph()}</section>
+${BL.map(h=>{const b=d.blocks[h]||{};return `<details data-k="${h}" ${date==iso(new Date())&&h==now?'open':''}><summary>${h}–${String(+h+2).padStart(2,'0')} ${b.r?'· '+b.r+(b.t?' T':''):''}</summary>${rate(b.r,`data-b="${h}"`)}<div class="row"><button data-t="${h}" class="${b.t?'on':''}">Tense (T)</button></div><input data-code="${h}" placeholder="Levers, e.g. C2 9:30" value="${esc(b.code)}">${b.r?card(b.t?'T':b.r):''}</details>`}).join('')}
+<p><small>${LV}</small></p><textarea data-d="notes" placeholder="Notes, one win">${esc(d.notes)}</textarea>`}
+function card(k){const c=CARDS[k];return `<p><b>${c[0]}.</b> ${c[1]}<br><small>${c[2]} ${c[3]}. ${c[4]}</small></p>`}
+function Do(){return `<h1>What fits now</h1>${[5,4,3,2,1,'T'].map(k=>`<details><summary>${k} ${CARDS[k][0]}</summary>${card(k)}</details>`).join('')}<h2>Resets</h2>${Object.entries(RESET).map(([k,v])=>`<details><summary>${k}</summary><p>${v}</p></details>`).join('')}<h2>Brain dump</h2><textarea rows="8" data-g="dump" placeholder="Today (max 3) / Can wait / Not mine">${esc(db.dump)}</textarea>`}
+function Faith(){const week=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return iso(d)});
+return `<h1>Prayer-time day</h1><p class="m">${date}. Tick, then rate.</p>${PR.map(p=>{const x=day().pray[p]||{};return `<section><div class="row"><b>${p}</b><button data-p="${p}" class="${x.done?'on':''}">${x.done?'Done':'Mark done'}</button></div>${rate(x.r,`data-pr="${p}"`)}</section>`}).join('')}<h2>Last 7 days</h2><section>${week.map(k=>`<div class="row"><span>${k.slice(5)}</span><div>${PR.filter(p=>db.days[k]?.pray[p]?.done).join(', ')||'–'}</div></div>`).join('')}</section>`}
+function verdict(a){const s=a.tries.filter(t=>t.b&&t.a);if(!s.length)return 'Not rated yet';const x=s.reduce((n,t)=>n+t.a-t.b,0)/s.length,v=x>=1?'Gives':x<=-1?'Drains':'Neutral';return `${v}${s.length<3?' (early, '+s.length+' of 3 tries)':''}`}
+function Map(){return `<h1>Drain or give?</h1><p class="m">Rate before, 10–30 min after, and next morning.</p><div class="row"><input id="task" placeholder="Activity, e.g. Painting"><button id="add">Add</button></div>${db.map.map((a,i)=>{const t=a.tries.at(-1);return `<section><b>${esc(a.name)}</b>: ${verdict(a)}${['b','a','m'].map((f,j)=>`<div class="row"><span>${['Before','After','Next day'][j]}</span>${rate(t[f],`data-m="${i}" data-f="${f}"`)}</div>`).join('')}<div class="row"><button data-w="${i}" class="${a.worth?'on':''}">Worth it</button><button data-new="${i}">New try</button></div></section>`}).join('')}`}
+function More(){const all=Object.entries(db.days).sort().reverse().slice(0,30);
+return `<h1>History and backup</h1><section>${all.map(([k,d])=>{const r=Object.values(d.blocks).map(b=>b.r).filter(Boolean);return `<div class="row"><button data-go="${k}">${k}</button><div>${r.length?'Average '+(r.reduce((a,b)=>a+b)/r.length).toFixed(1):'No ratings'}</div></div>`}).join('')||'Your logged days will show here.'}</section>
+<div class="row"><button id="exp">Export backup</button></div><label>Import backup<input type="file" id="imp" accept=".json"></label><h2>My reminders and duas</h2><textarea rows="6" data-g="notes">${esc(db.notes)}</textarea>
+<p><small>Data stays on this device. General information, not medical advice. Tired for weeks despite rest, or low mood that stays: see a doctor.</small></p>`}
+const V={Today,Do,Faith,Map,More};
+function draw(){const open=[...document.querySelectorAll('details[data-k][open]')].map(e=>e.dataset.k),had=document.querySelector('details[data-k]');
+v.innerHTML=V[tab]();if(had)document.querySelectorAll('details[data-k]').forEach(e=>e.open=open.includes(e.dataset.k));
+n.innerHTML=Object.keys(V).map(t=>`<button data-tab="${t}" class="${t==tab?'on':''}">${t}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset,num=+s.n;
+if(s.tab){tab=s.tab;v.innerHTML='';draw();scrollTo(0,0);return}
+if(s.b){const x=day().blocks[s.b]||={};x.r=x.r==num?0:num}
+if(s.t){const x=day().blocks[s.t]||={};x.t=!x.t}
+if(s.p){const x=day().pray[s.p]||={};x.done=!x.done}
+if(s.pr){(day().pray[s.pr]||={}).r=num}
+if(s.m)db.map[s.m].tries.at(-1)[s.f]=num;
+if(s.w)db.map[s.w].worth=!db.map[s.w].worth;
+if(s.new)db.map[s.new].tries.push({date});
+if(b.id=='add'&&task.value.trim())db.map.push({name:task.value.trim(),tries:[{date}]});
+if(s.go){date=s.go;tab='Today';v.innerHTML=''}
+if(b.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='battery-backup-'+date+'.json';a.click();return}
+save();draw()});
+document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(s.d)day()[s.d]=t.value;else if(s.g)db[s.g]=t.value;else if(s.code)(day().blocks[s.code]||={}).code=t.value;else return;save()});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id=='date'&&t.value){date=t.value;v.innerHTML='';draw()}
+if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.days||!Array.isArray(j.map))throw 0;if(confirm('Replace current data with this backup?')){db=j;save();draw()}}catch(x){alert('That file is not a Battery backup.')}}});
+draw();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
