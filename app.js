@@ -1,5 +1,5 @@
-const VER='2.3';
-const NEWS={'2.3':['What’s new folds away','Reminders save as a list and show on Today and Help'],'2.2':['Help for overthinking and fear about envy or destiny'],'2.1':['Every section now has its own button at the bottom'],'2.0':['More choices in Help: crying, feeling ill, uncomfortable, drained, wanting to get out'],'1.9':['Calming screen for when I’ve overshared and keep replaying it'],'1.8':['Colour choices are now simple circles'],'1.7':['Rich, undiluted colour backgrounds, plus clean black and white'],'1.6':['Help screen with duas','Dhikr counter with favourites','Cherry red, and a calmer, less boxed layout'],'1.5':['Welcome walkthrough with quick setup'],'1.4':['Share tab: pause before sharing, a private place for wins, and a record beside your battery'],'1.3':['Animated battery, graph and screen changes, with an off switch'],'1.2':['The background now follows your accent colour'],'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
+const VER='3.0';
+const NEWS={'3.0':['New home screen with big symbols','Menu for colours and settings','No more bottom bar'],'2.3':['What’s new folds away','Reminders save as a list and show on Today and Help'],'2.2':['Help for overthinking and fear about envy or destiny'],'2.1':['Every section now has its own button at the bottom'],'2.0':['More choices in Help: crying, feeling ill, uncomfortable, drained, wanting to get out'],'1.9':['Calming screen for when I’ve overshared and keep replaying it'],'1.8':['Colour choices are now simple circles'],'1.7':['Rich, undiluted colour backgrounds, plus clean black and white'],'1.6':['Help screen with duas','Dhikr counter with favourites','Cherry red, and a calmer, less boxed layout'],'1.5':['Welcome walkthrough with quick setup'],'1.4':['Share tab: pause before sharing, a private place for wins, and a record beside your battery'],'1.3':['Animated battery, graph and screen changes, with an off switch'],'1.2':['The background now follows your accent colour'],'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
 const ACC={'Cherry red':'#7a0a1f',Teal:'#14545a',Blue:'#2457a6',Plum:'#6d3b7c',Rose:'#a5355a',Green:'#35682d',Brown:'#7a4a22'};
 const KEY='battery-v1';
 let db={days:{},map:[],dump:'',notes:''};
@@ -7,7 +7,7 @@ try{db={...db,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){document.title='Not saving!'}};
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const pref=()=>db.pref||={};
-let date=iso(new Date()),tab=['Today','Help','Dhikr','Do','Share','Faith','Map'].includes(pref().start)?pref().start:'Today';
+let date=iso(new Date()),tab=['Home','Today','Help','Dhikr','Do','Share','Faith','Map'].includes(pref().start)?pref().start:'Home';
 const dark=matchMedia('(prefers-color-scheme:dark)');
 function look(){const p=pref(),r=document.documentElement,st=p.style||'Rich colour';r.classList.toggle('still',p.motion=='Off');r.style.fontSize=p.size=='Large'?'18px':p.size=='Extra large'?'20px':'';
 const c=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:ACC['Cherry red'],x=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),lum=a=>a[0]*.299+a[1]*.587+a[2]*.114,rgb=a=>`rgb(${a.map(Math.round)})`;
@@ -23,7 +23,7 @@ function settings(){const p=pref();return `<details data-k="news"><summary>What�
 <h2>Make it yours</h2><section><button class="wide" data-ob="replay">Show the welcome again</button><label>Your name<input data-pref="name" value="${esc(p.name)}"></label>
 <p>Accent colour</p><div class="row" style="flex-wrap:wrap">${swatches()}</div>
 <label>Or pick any colour<input type="color" data-pref="accent" value="${esc(p.accent||ACC['Cherry red'])}"></label>
-${pick('style','Background',['Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}${pick('motion','Animations',['On','Off'])}${pick('start','Open the app on',['Today','Help','Dhikr','Faith','Do','Map','Share'])}</section>`}
+${pick('style','Background',['Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}${pick('motion','Animations',['On','Off'])}${pick('start','Open the app on',['Home','Today','Help','Dhikr','Faith','Do','Map','Share'])}</section>`}
 const day=()=>db.days[date]||={blocks:{},pray:{},cycle:'',wake:'',notes:''};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BL=[...Array(12)].map((_,i)=>String(i*2).padStart(2,'0'));
@@ -69,7 +69,17 @@ ${L.slice(-20).reverse().map(x=>`<section><small>${esc(x.at)}, ${esc(x.kind)}${x
 const swatches=()=>Object.entries(ACC).map(([n,c])=>{const on=(pref().accent||ACC['Cherry red'])==c;return `<button class="sw" data-acc="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${on}">${on?'✓':''}</button>`}).join('');
 const rem=()=>db.rem||=String(db.notes||'').split('\n').filter(t=>t.trim());
 const shown=()=>rem().length?`<details data-k="rem" open><summary>Remember</summary>${rem().map(t=>`<p dir="auto">${esc(t)}</p>`).join('')}</details>`:'';
-let step=0;
+let step=0,menu=false;
+const css=document.createElement('style');css.textContent=`nav#n{display:none}body{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;max-width:560px;margin:auto;padding:10px 14px 0}header>button{width:48px;height:48px;font-size:1.4rem;border-radius:50%}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.tiles button{aspect-ratio:1;font-size:2.4rem;border-radius:28px;border:0;background:var(--card)}
+.sos{display:block;width:100%;font-size:2.6rem;padding:20px;border-radius:999px;background:var(--main);color:var(--on);border:0;margin-top:20px}
+.veil{position:fixed;inset:0;background:#0008;border:0;z-index:5}aside{position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);overflow:auto;background:var(--bg);z-index:6;padding:calc(20px + env(safe-area-inset-top)) 16px 30px;border-right:1px solid var(--line)}aside label{display:block;margin:14px 0}`;
+document.head.append(css);
+const bar=document.createElement('header');v.before(bar);
+function top_(){bar.innerHTML=`<button data-menu="1" aria-label="Menu" aria-expanded="${menu}">☰</button>${tab=='Home'?'':'<button data-tab="Home" aria-label="Home">🏠</button>'}${menu?`<button class="veil" data-menu="0" aria-label="Close menu"></button><aside><h2>Colour</h2><div class="row" style="flex-wrap:wrap">${swatches()}</div>${pick('style','Background',['Rich colour','Black','White'])}<button class="wide" data-tab="More">⚙️ Settings, history, backup</button><button class="wide" data-menu="0">Close</button></aside>`:''}`}
+function Home(){const h=String(Math.floor(new Date().getHours()/2)*2).padStart(2,'0'),t=iso(new Date());date=t;
+return `<h1>${pref().name?'Hi, '+esc(pref().name):'Hi'}</h1>${battery()}${rate(day().blocks[h]?.r,`data-b="${h}" aria-label="Rate my energy now"`)}<button class="sos" data-tab="Help" aria-label="Help me now">🤍</button><div class="tiles">${['Today','Dhikr','Faith','Do','Map','Share'].map(k=>`<button data-tab="${k}" aria-label="${TAG[k][1]}" title="${TAG[k][1]}">${TAG[k][0]}</button>`).join('')}</div>${shown()}`}
 const STEPS=[
 ()=>`<h1>Welcome to Battery</h1><p>A quiet place to notice your energy and choose what fits it.</p>`,
 ()=>`<h1>How it works</h1><p><b>Today:</b> rate your energy.</p><p><b>Help:</b> pick what’s happening and get one next step and a dua.</p><p><b>Dhikr:</b> count your favourites.</p>`,
@@ -77,9 +87,9 @@ const STEPS=[
 ()=>`<h1>Your day</h1><label>When do you usually wake up?<input type="time" data-pref="wake" value="${esc(pref().wake)}"></label>${pick('start','Which screen should open first?',['Today','Help','Dhikr','Faith'])}`,
 ()=>`<h1>Make it yours</h1><p>Accent colour</p><div class="row" style="flex-wrap:wrap">${swatches()}</div>${pick('style','Background',['Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}`,
 ()=>`<h1>${pref().name?'You’re set, '+esc(pref().name):'You’re set'}</h1><p>Start by rating how you feel right now. Your logs stay on this device.</p>`];
-function welcome(){const open=step>=0;ob.hidden=!open;v.inert=n.inert=open;if(!open)return;
+function welcome(){const open=step>=0;ob.hidden=!open;v.inert=bar.inert=open;if(!open)return;
 ob.innerHTML=`<div><p class="m">Step ${step+1} of ${STEPS.length}</p>${STEPS[step]()}<div class="row">${step?'<button data-ob="back">Back</button>':''}${step<STEPS.length-1?'<button data-ob="skip">Skip setup</button>':''}<button class="on" data-ob="next">${step<STEPS.length-1?'Next':'Start'}</button></div></div>`}
-function done(){step=-1;db.onboarded=true;save();tab=pref().start||'Today';v.innerHTML='';draw();welcome();scrollTo(0,0)}
+function done(){step=-1;db.onboarded=true;save();tab=pref().start||'Home';v.innerHTML='';draw();welcome();scrollTo(0,0)}
 const DU={given:['اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ وَلَا مُعْطِيَ لِمَا مَنَعْتَ','Allahumma la mani’a lima a’tayta wa la mu’tiya lima mana’ta','O Allah, none can withhold what You give, and none can give what You withhold (Bukhari and Muslim).'],pain:['بِسْمِ اللَّهِ\u060c أَعُوذُ بِاللَّهِ وَقُدْرَتِهِ مِنْ شَرِّ مَا أَجِدُ وَأُحَاذِرُ','Bismillah (3 times), then: A’udhu billahi wa qudratihi min sharri ma ajidu wa uhadhir (7 times)','Hand on the place that hurts. I seek refuge in Allah and His power from what I feel and fear (Muslim).'],
 tears:['إِنَّمَا أَشْكُو بَثِّي وَحُزْنِي إِلَى اللَّهِ','Innama ashku baththi wa huzni ilallah','I only complain of my grief and sorrow to Allah (12:86).'],qadar:['قَدَرُ اللَّهِ وَمَا شَاءَ فَعَلَ','Qadarullahi wa ma sha’a fa’al','Allah decreed it, and what He willed He did (Muslim).'],tongue:['اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ لِسَانِي','Allahumma inni a’udhu bika min sharri lisani','O Allah, I seek refuge in You from the evil of my tongue. Part of a longer dua (Abu Dawud, Tirmidhi).'],
 eye:['أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ','A’udhu bi kalimatillahit-tammati min sharri ma khalaq','I seek refuge in Allah’s perfect words from the evil of what He created (Muslim). Also recite Al-Falaq and An-Nas.'],
@@ -114,13 +124,15 @@ function Dhikr(){const L=all(),fav=db.fav||{},c=db.count?.[iso(new Date())]||{},
 return `<h1>${esc(cur)}</h1><button class="big" data-count="${i}" aria-label="Count">${c[cur]||0}</button><div class="row"><button data-fav="${i}">${fav[cur]?'★ Favourite':'☆ Add to favourites'}</button><button data-zero="${i}">Reset</button></div>${[...L].sort((x,y)=>!!fav[y]-!!fav[x]).map(x=>`<button class="wide ${x==cur?'on':''}" data-pickd="${L.indexOf(x)}">${fav[x]?'★ ':''}${esc(x)}${c[x]?' ('+c[x]+')':''}</button>`).join('')}<div class="row"><input id="own" placeholder="Add my own dhikr"><button id="addd">Add</button></div>`}
 const NAV=['Today','Help','Dhikr','Faith','Do','Map','Share','More'];
 const TAG={Today:['🔋','Today'],Help:['🤍','Help'],Dhikr:['📿','Dhikr'],Faith:['🕌','Faith'],Do:['✅','Cards'],Map:['🗺️','Drain/give'],Share:['🔒','My box'],More:['⚙️','Settings']};
-const V={Help,Dhikr,Today,Do,Share,Faith,Map,More};
+const V={Home,Help,Dhikr,Today,Do,Share,Faith,Map,More};
 function draw(){const open=[...document.querySelectorAll('details[data-k][open]')].map(e=>e.dataset.k),had=document.querySelector('details[data-k]');
-v.classList.toggle('enter',!v.firstChild);v.innerHTML=V[tab]();if(had)document.querySelectorAll('details[data-k]').forEach(e=>e.open=open.includes(e.dataset.k));
+v.classList.toggle('enter',!v.firstChild);v.innerHTML=V[tab]();top_();if(had)document.querySelectorAll('details[data-k]').forEach(e=>e.open=open.includes(e.dataset.k));
 n.innerHTML=NAV.map(t=>`<button data-tab="${t}" class="${t==tab?'on':''}"><span aria-hidden="true">${TAG[t][0]}</span><br>${TAG[t][1]}</button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset,num=+s.n;
 if(s.ob){if(s.ob=='replay')step=0;else if(s.ob=='back')step--;else if(s.ob=='skip'||step==STEPS.length-1){done();return}else step++;welcome();return}
 if(s.acc&&!ob.hidden){pref().accent=s.acc;look();save();welcome();return}
+if(s.menu){menu=s.menu=='1'&&!menu;top_();return}
+if(s.tab)menu=false;
 if(b.id=='reload'){location.reload();return}
 if(s.acc){pref().accent=s.acc;look()}
 if(s.tab){if(s.tab=='More'){setTimeout(()=>{db.seen=VER;save()})}tab=s.tab;v.innerHTML='';draw();scrollTo(0,0);return}
