@@ -1,5 +1,5 @@
-const VER='3.0';
-const NEWS={'3.0':['New home screen with big symbols','Menu for colours and settings','No more bottom bar'],'2.3':['What’s new folds away','Reminders save as a list and show on Today and Help'],'2.2':['Help for overthinking and fear about envy or destiny'],'2.1':['Every section now has its own button at the bottom'],'2.0':['More choices in Help: crying, feeling ill, uncomfortable, drained, wanting to get out'],'1.9':['Calming screen for when I’ve overshared and keep replaying it'],'1.8':['Colour choices are now simple circles'],'1.7':['Rich, undiluted colour backgrounds, plus clean black and white'],'1.6':['Help screen with duas','Dhikr counter with favourites','Cherry red, and a calmer, less boxed layout'],'1.5':['Welcome walkthrough with quick setup'],'1.4':['Share tab: pause before sharing, a private place for wins, and a record beside your battery'],'1.3':['Animated battery, graph and screen changes, with an off switch'],'1.2':['The background now follows your accent colour'],'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
+const VER='4.1';
+const NEWS={'4.1':['Writing space and dhikr counter open right where they are suggested'],'4.0':['Step-by-step check-in with before and after','Report with cycle and energy patterns','Heads-up alerts after a month'],'3.1':['Cute journal look on every screen','Rate and get help straight from the home page'],'3.0':['New home screen with big symbols','Menu for colours and settings','No more bottom bar'],'2.3':['What’s new folds away','Reminders save as a list and show on Today and Help'],'2.2':['Help for overthinking and fear about envy or destiny'],'2.1':['Every section now has its own button at the bottom'],'2.0':['More choices in Help: crying, feeling ill, uncomfortable, drained, wanting to get out'],'1.9':['Calming screen for when I’ve overshared and keep replaying it'],'1.8':['Colour choices are now simple circles'],'1.7':['Rich, undiluted colour backgrounds, plus clean black and white'],'1.6':['Help screen with duas','Dhikr counter with favourites','Cherry red, and a calmer, less boxed layout'],'1.5':['Welcome walkthrough with quick setup'],'1.4':['Share tab: pause before sharing, a private place for wins, and a record beside your battery'],'1.3':['Animated battery, graph and screen changes, with an off switch'],'1.2':['The background now follows your accent colour'],'1.1':['Update notice with a Refresh button','What’s new section','Accent colours, light or dark mode, text size, your name and opening screen'],'1.0':['First version: energy logs, cards, prayer day, activity map and backup']};
 const ACC={'Cherry red':'#7a0a1f',Teal:'#14545a',Blue:'#2457a6',Plum:'#6d3b7c',Rose:'#a5355a',Green:'#35682d',Brown:'#7a4a22'};
 const KEY='battery-v1';
 let db={days:{},map:[],dump:'',notes:''};
@@ -9,13 +9,13 @@ const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const pref=()=>db.pref||={};
 let date=iso(new Date()),tab=['Home','Today','Help','Dhikr','Do','Share','Faith','Map'].includes(pref().start)?pref().start:'Home';
 const dark=matchMedia('(prefers-color-scheme:dark)');
-function look(){const p=pref(),r=document.documentElement,st=p.style||'Rich colour';r.classList.toggle('still',p.motion=='Off');r.style.fontSize=p.size=='Large'?'18px':p.size=='Extra large'?'20px':'';
+function look(){const p=pref(),r=document.documentElement,st=p.style||'Journal';r.classList.toggle('still',p.motion=='Off');r.style.fontSize=p.size=='Large'?'18px':p.size=='Extra large'?'20px':'';
 const c=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:ACC['Cherry red'],x=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),lum=a=>a[0]*.299+a[1]*.587+a[2]*.114,rgb=a=>`rgb(${a.map(Math.round)})`;
 let deep=x;while(lum(deep)>75)deep=deep.map(n=>n*.9);
 const main=st=='Black'&&lum(x)<60?x.map(n=>n+(255-n)*.2):x;
-const t=st=='White'?['#fff','#fff','#ddd','#161616','#555',c,lum(x)>140?'#000':'#fff']:st=='Black'?['#000','#0f0f0f','#333','#fff','#c4c4c4',rgb(main),lum(main)>140?'#000':'#fff']:[rgb(deep),rgb(deep.map(n=>n*.8)),'rgba(255,255,255,.28)','#fff','rgba(255,255,255,.82)','#fff',rgb(deep)];
+const t=st=='Journal'?['#fbf6ec','#fffdf8','#e8dcc8','#3d3230','#76665f',c,lum(x)>140?'#000':'#fff']:st=='White'?['#fff','#fff','#ddd','#161616','#555',c,lum(x)>140?'#000':'#fff']:st=='Black'?['#000','#0f0f0f','#333','#fff','#c4c4c4',rgb(main),lum(main)>140?'#000':'#fff']:[rgb(deep),rgb(deep.map(n=>n*.8)),'rgba(255,255,255,.28)','#fff','rgba(255,255,255,.82)','#fff',rgb(deep)];
 ['--bg','--card','--line','--ink','--mute','--main','--on'].forEach((k,i)=>r.style.setProperty(k,t[i]));
-r.dataset.theme=st=='White'?'light':'dark';document.querySelector('[name=theme-color]').content=t[0]}
+r.dataset.theme=st=='White'||st=='Journal'?'light':'dark';document.querySelector('[name=theme-color]').content=t[0]}
 dark.addEventListener('change',look);
 async function check(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();up.hidden=j.version==VER}catch(e){}}
 const pick=(k,label,o)=>`<label>${label}<select data-pref="${k}">${o.map(x=>`<option ${pref()[k]==x?'selected':''}>${x}</option>`).join('')}</select></label>`;
@@ -23,7 +23,7 @@ function settings(){const p=pref();return `<details data-k="news"><summary>What�
 <h2>Make it yours</h2><section><button class="wide" data-ob="replay">Show the welcome again</button><label>Your name<input data-pref="name" value="${esc(p.name)}"></label>
 <p>Accent colour</p><div class="row" style="flex-wrap:wrap">${swatches()}</div>
 <label>Or pick any colour<input type="color" data-pref="accent" value="${esc(p.accent||ACC['Cherry red'])}"></label>
-${pick('style','Background',['Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}${pick('motion','Animations',['On','Off'])}${pick('start','Open the app on',['Home','Today','Help','Dhikr','Faith','Do','Map','Share'])}</section>`}
+${pick('style','Background',['Journal','Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}${pick('motion','Animations',['On','Off'])}${pick('start','Open the app on',['Home','Today','Help','Dhikr','Faith','Do','Map','Share'])}</section>`}
 const day=()=>db.days[date]||={blocks:{},pray:{},cycle:'',wake:'',notes:''};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BL=[...Array(12)].map((_,i)=>String(i*2).padStart(2,'0'));
@@ -75,17 +75,29 @@ header{display:flex;justify-content:space-between;max-width:560px;margin:auto;pa
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.tiles button{aspect-ratio:1;font-size:2.4rem;border-radius:28px;border:0;background:var(--card)}
 .sos{display:block;width:100%;font-size:2.6rem;padding:20px;border-radius:999px;background:var(--main);color:var(--on);border:0;margin-top:20px}
 .veil{position:fixed;inset:0;background:#0008;border:0;z-index:5}aside{position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);overflow:auto;background:var(--bg);z-index:6;padding:calc(20px + env(safe-area-inset-top)) 16px 30px;border-right:1px solid var(--line)}aside label{display:block;margin:14px 0}`;
+css.textContent+=`body{font-family:Nunito,system-ui,sans-serif}h1,h2,summary{font-family:Caveat,cursive}h1{font-size:2.2rem}h2,summary{font-size:1.45rem}
+html[data-theme=light] body{background-image:radial-gradient(var(--line) 1px,transparent 1.5px);background-size:22px 22px}
+section,details{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;margin:12px 0;box-shadow:3px 4px 0 var(--line)}details details{box-shadow:none}
+button{border-radius:999px}input,textarea,select{border-radius:14px}button.wide{border-radius:16px;box-shadow:2px 3px 0 var(--line);padding:12px 14px}
+.faces{display:flex;gap:6px}.faces button{flex:1;font-size:1.8rem;border-radius:16px;padding:8px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:10px 14px}
+.tiles button{border-radius:10px;box-shadow:3px 4px 0 #0002;background:#ffe9a8;color:#222;transform:rotate(-2deg)}.tiles button:nth-child(2n){background:#d5ecd4;transform:rotate(2deg)}.tiles button:nth-child(3n){background:#f9d8de}`;
+const font=document.createElement('link');font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@400;700&display=swap';
+document.head.append(font);
 document.head.append(css);
 const bar=document.createElement('header');v.before(bar);
-function top_(){bar.innerHTML=`<button data-menu="1" aria-label="Menu" aria-expanded="${menu}">☰</button>${tab=='Home'?'':'<button data-tab="Home" aria-label="Home">🏠</button>'}${menu?`<button class="veil" data-menu="0" aria-label="Close menu"></button><aside><h2>Colour</h2><div class="row" style="flex-wrap:wrap">${swatches()}</div>${pick('style','Background',['Rich colour','Black','White'])}<button class="wide" data-tab="More">⚙️ Settings, history, backup</button><button class="wide" data-menu="0">Close</button></aside>`:''}`}
+function top_(){bar.innerHTML=`<button data-menu="1" aria-label="Menu" aria-expanded="${menu}">☰</button>${tab=='Home'?'':'<button data-tab="Home" aria-label="Home">🏠</button>'}${menu?`<button class="veil" data-menu="0" aria-label="Close menu"></button><aside><h2>Colour</h2><div class="row" style="flex-wrap:wrap">${swatches()}</div>${pick('style','Background',['Journal','Rich colour','Black','White'])}<button class="wide" data-tab="More">⚙️ Settings, history, backup</button><button class="wide" data-menu="0">Close</button></aside>`:''}`}
 function Home(){const h=String(Math.floor(new Date().getHours()/2)*2).padStart(2,'0'),t=iso(new Date());date=t;
-return `<h1>${pref().name?'Hi, '+esc(pref().name):'Hi'}</h1>${battery()}${rate(day().blocks[h]?.r,`data-b="${h}" aria-label="Rate my energy now"`)}<button class="sos" data-tab="Help" aria-label="Help me now">🤍</button><div class="tiles">${['Today','Dhikr','Faith','Do','Map','Share'].map(k=>`<button data-tab="${k}" aria-label="${TAG[k][1]}" title="${TAG[k][1]}">${TAG[k][0]}</button>`).join('')}</div>${shown()}`}
+const r=day().blocks[h]?.r,q=(k,l)=>`<button data-quick="${k}">${l}</button>`;
+return `<h1>${pref().name?'Dear '+esc(pref().name)+',':'Dear diary,'}</h1>${alerts()}<button class="sos" data-tab="Check">💗 Help me, step by step</button><section><h2>How am I right now?</h2><div class="faces">${['😫','🥱','🙂','😊','⚡'].map((e,i)=>`<button data-b="${h}" data-n="${i+1}" class="${r==i+1?'on':''}" aria-label="Energy ${i+1} of 5" aria-pressed="${r==i+1}">${e}</button>`).join('')}</div>${r?card(r):''}</section>
+<section><h2>What’s happening?</h2><div class="chips">${q('I overshared and I’m replaying it','🔁 Replaying')}${q('I’m overthinking','🌀 Overthinking')}${q('I want to overshare','🤐 Urge to share')}${q('I’m crying','😢 Crying')}${q('Drained or sleepy','😴 Drained')}<button data-tab="Help">🤍 More</button></div></section>
+<div class="tiles">${['Today','Dhikr','Faith','Do','Map','Share','Report'].map(k=>`<button data-tab="${k}" aria-label="${TAG[k][1]}" title="${TAG[k][1]}">${TAG[k][0]}</button>`).join('')}</div>${shown()}`}
 const STEPS=[
 ()=>`<h1>Welcome to Battery</h1><p>A quiet place to notice your energy and choose what fits it.</p>`,
 ()=>`<h1>How it works</h1><p><b>Today:</b> rate your energy.</p><p><b>Help:</b> pick what’s happening and get one next step and a dua.</p><p><b>Dhikr:</b> count your favourites.</p>`,
 ()=>`<h1>What should I call you?</h1><label>Your name<input data-pref="name" value="${esc(pref().name)}"></label>`,
 ()=>`<h1>Your day</h1><label>When do you usually wake up?<input type="time" data-pref="wake" value="${esc(pref().wake)}"></label>${pick('start','Which screen should open first?',['Today','Help','Dhikr','Faith'])}`,
-()=>`<h1>Make it yours</h1><p>Accent colour</p><div class="row" style="flex-wrap:wrap">${swatches()}</div>${pick('style','Background',['Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}`,
+()=>`<h1>Make it yours</h1><p>Accent colour</p><div class="row" style="flex-wrap:wrap">${swatches()}</div>${pick('style','Background',['Journal','Rich colour','Black','White'])}${pick('size','Text size',['Normal','Large','Extra large'])}`,
 ()=>`<h1>${pref().name?'You’re set, '+esc(pref().name):'You’re set'}</h1><p>Start by rating how you feel right now. Your logs stay on this device.</p>`];
 function welcome(){const open=step>=0;ob.hidden=!open;v.inert=bar.inert=open;if(!open)return;
 ob.innerHTML=`<div><p class="m">Step ${step+1} of ${STEPS.length}</p>${STEPS[step]()}<div class="row">${step?'<button data-ob="back">Back</button>':''}${step<STEPS.length-1?'<button data-ob="skip">Skip setup</button>':''}<button class="on" data-ob="next">${step<STEPS.length-1?'Next':'Start'}</button></div></div>`}
@@ -112,19 +124,57 @@ const HELP={'I’m overthinking':['mercy','A thought is not a fact. I don’t ha
 'Physically uncomfortable':['pain','Discomfort is worth listening to.',{'Too hot or tight':'Loosen clothes, cool water, fresh air.','Stiff from sitting':'Stand, stretch, walk for 5 minutes.','Hungry or thirsty':'Eat something and drink water first.'}],
 'Drained or sleepy':['mercy','Rest is allowed.',{'Early afternoon':'Nap for 10–20 minutes.','At night':'Stop for today and sleep.','Must keep going':'Water, daylight, one tiny task.'}],
 'I just want to get out':['worry','It’s okay to need space.',{'With people':'“I’m going to head out.” That is enough.','Stuck at a desk':'5 minutes outside or by a window.','I mean I don’t want to be here at all':'Stay near someone and tell them now. Call Tele-MANAS on 14416 (India, free), or 112 if I might hurt myself.'}],
-'Something else':['mercy','I don’t need a name for it.',{'In my head':'Write it in the brain dump under Cards.','In my body':'Check water, food, sleep and air.'}]};
+'Something else':['mercy','I don’t need a name for it.',{'In my head':'Write it all out here.','In my body':'Check water, food, sleep and air.'}]};
 const DH=['SubhanAllah','Alhamdulillah','Allahu akbar','La ilaha illallah','Astaghfirullah','Allahumma salli ’ala Muhammad','La hawla wa la quwwata illa billah','Hasbunallahu wa ni’mal wakeel'];
 let hp=null,ha=null,dk=null;
 const all=()=>[...DH,...(db.own||[])];
 const dua=k=>`<p class="ar" lang="ar" dir="rtl">${DU[k][0]}</p><p><b>${DU[k][1]}</b><br><small>${DU[k][2]}</small></p>`;
 const link=(t,l)=>`<button class="wide" data-tab="${t}">${l}</button>`;
 function Help(){if(!hp)return `<h1>What’s happening right now?</h1>${shown()}${Object.keys(HELP).map(k=>`<button class="wide" data-help="${k}">${k}</button>`).join('')}`;
-const [d,ok,q,calm=[]]=HELP[hp];return `<button data-help="">Back</button><h1>${hp}</h1><p>${ok}</p>${calm.map(t=>`<p><b>${t}</b></p>`).join('')}<p><b>What are you doing?</b></p>${Object.keys(q).map(k=>`<button class="wide ${ha==k?'on':''}" data-ha="${k}">${k}</button>`).join('')}${ha?`<section><b>Try this:</b> ${q[ha]}</section>`:''}${dua(d)}${link('Dhikr','Count dhikr')}${hp.includes('overshare')?link('Share','Open my private box'):link('Do','Show resets')}`}
+const [d,ok,q,calm=[]]=HELP[hp];return `<button data-help="">Back</button><h1>${hp}</h1><p>${ok}</p>${calm.map(t=>`<p><b>${t}</b></p>`).join('')}<p><b>What are you doing?</b></p>${Object.keys(q).map(k=>`<button class="wide ${ha==k?'on':''}" data-ha="${k}">${k}</button>`).join('')}${ha?`<section><b>Try this:</b> ${q[ha]}${pad(q[ha])}</section>`:''}${dua(d)}${link('Dhikr','Count dhikr')}${hp.includes('overshare')?link('Share','Open my private box'):link('Do','Show resets')}`}
 function Dhikr(){const L=all(),fav=db.fav||{},c=db.count?.[iso(new Date())]||{},cur=L.includes(dk)?dk:L.find(x=>fav[x])||L[0],i=L.indexOf(cur);
 return `<h1>${esc(cur)}</h1><button class="big" data-count="${i}" aria-label="Count">${c[cur]||0}</button><div class="row"><button data-fav="${i}">${fav[cur]?'★ Favourite':'☆ Add to favourites'}</button><button data-zero="${i}">Reset</button></div>${[...L].sort((x,y)=>!!fav[y]-!!fav[x]).map(x=>`<button class="wide ${x==cur?'on':''}" data-pickd="${L.indexOf(x)}">${fav[x]?'★ ':''}${esc(x)}${c[x]?' ('+c[x]+')':''}</button>`).join('')}<div class="row"><input id="own" placeholder="Add my own dhikr"><button id="addd">Add</button></div>`}
+const FEEL=['Calm','Anxious','Sad','Angry','Regret','Overwhelmed','Numb','Jealous or envied','Ill','Not sure'],BODY=['Head','Eyes','Throat','Chest','Stomach','Shoulders','Hands','All over','Nowhere'];
+const ACT=['5 slow breaths','Water and food','5-minute walk','Dhikr or dua','Write it out','Nap or rest','Talk to someone safe'];
+const opt=(k,list)=>`<div class="chips">${list.map(x=>`<button data-cset="${k}" data-val="${esc(x)}" class="${String((db.pending||{})[k])==x?'on':''}">${esc(x)}</button>`).join('')}</div>`;
+function Check(){const c=db.pending||={i:0},h=HELP[c.what];
+const S=[['How is my energy?',()=>opt('before',[1,2,3,4,5]),'before'],['What am I feeling?',()=>opt('feel',FEEL),'feel'],['Where in my body?',()=>opt('body',BODY)+(c.body=='Chest'?'<p><b>Chest pain or trouble breathing: call 112 now.</b></p>':''),'body'],
+['What happened?',()=>opt('what',Object.keys(HELP))+`<textarea data-ck="note" rows="3" placeholder="Anything more (optional)">${esc(c.note)}</textarea>`,'what'],
+['Choose one thing to do',()=>(c.what?.includes('get out')?'<p>If I don’t want to be here at all: tell someone near me, call Tele-MANAS 14416, or 112.</p>':'')+(h?dua(h[0]):'')+opt('act',[...Object.values(h?h[2]:{}),...ACT])+pad(c.act),'act'],
+['Do it, then come back. Energy now?',()=>opt('after',[1,2,3,4,5])+'<h2>Do I feel…</h2>'+opt('result',['Better','Same','Worse']),'result']];
+const [q,body,need]=S[c.i];
+return `<h1>${q}</h1><p>Step ${c.i+1} of ${S.length}</p>${body()}<div class="row">${c.i?'<button data-cmove="-1">Back</button>':''}<button data-cmove="1" ${c[need]?'':'disabled'}>${c.i<5?'Next':'Save'}</button></div><button data-cmove="0">Start over</button>`}
+const DAY=864e5,num=k=>Math.round(Date.parse(k)/DAY);
+function cycleOn(k){const len=+pref().len||28,l=Object.keys(db.days).filter(d=>d<=k&&+db.days[d].cycle>0).sort().at(-1);if(!l)return 0;const gap=num(k)-num(l);return gap>60?0:gap?(+db.days[l].cycle+gap-1)%len+1:+db.days[l].cycle}
+function facts(){const F={},get=k=>F[k]||={r:[],over:false};
+for(const [k,d] of Object.entries(db.days))for(const b of Object.values(d.blocks))if(b.r)get(k).r.push(b.r);
+for(const c of db.checks||[]){get(c.date).r.push(+c.before);if(c.what?.includes('overshared'))get(c.date).over=true}
+for(const x of db.share||[])if(x.kind=='Overshared')get(x.at.slice(0,10)).over=true;
+return Object.entries(F).map(([k,f])=>({k,over:f.over,avg:f.r.length?f.r.reduce((a,b)=>a+b)/f.r.length:0,cy:cycleOn(k),wd:new Date(k+'T12:00').getDay()}))}
+const mean=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);
+const span=F=>F.length?num(iso(new Date()))-Math.min(...F.map(f=>num(f.k)))+1:0;
+function alerts(){const F=facts();if(span(F)<30)return '';const t=iso(new Date()),cy=cycleOn(t),out=[];
+for(const [label,set] of [[cy?'Around cycle day '+cy:'',cy?F.filter(f=>f.k<t&&f.cy&&Math.abs(f.cy-cy)<=1):[]],['On this weekday',F.filter(f=>f.k<t&&f.wd==new Date().getDay())]]){if(set.length<3)continue;
+const e=set.filter(f=>f.avg),o=set.filter(f=>f.over).length;
+if(e.length>=3&&mean(e.map(f=>f.avg))<=2.5)out.push(`${label}, my energy has often been low (average ${mean(e.map(f=>f.avg))}). Plan lighter.`);
+if(o>=2&&o/set.length>=.4)out.push(`${label}, I overshared on ${o} of ${set.length} logged days. Pause before telling news.`)}
+return out.length?`<section><h2>Heads up</h2>${out.map(x=>`<p>${x}</p>`).join('')}</section>`:''}
+function group(list,key,val){const g={};for(const x of list){const k=key(x);if(k)(g[k]||=[]).push(val(x))}return Object.entries(g)}
+function Report(){const F=facts(),C=db.checks||[],n=span(F),over=F.filter(f=>f.over),e=F.filter(f=>f.avg),low=e.filter(f=>f.avg<=2.5);
+const card=(t,rows)=>`<section><h2>${t}</h2>${rows.join('<br>')||'Not enough logged yet.'}</section>`;
+return `<h1>My report</h1><p>${n<30?`Early picture: day ${n} of 30. Alerts start after a month.`:`Based on ${n} days. These are patterns in my logs, not certainties.`}</p>
+${card('Overall',e.length?[`Average energy ${mean(e.map(f=>f.avg))}`,`Oversharing days: ${over.length} of ${F.length}`,`On low-energy days: ${low.filter(f=>f.over).length} of ${low.length}. On other days: ${over.filter(f=>f.avg>2.5).length} of ${e.length-low.length}.`]:[])}
+${card('What helped',group(C,c=>c.act,c=>c).map(([k,l])=>[l.filter(c=>c.result=='Better').length/l.length,`${esc(k)}: better ${l.filter(c=>c.result=='Better').length} of ${l.length}, energy ${mean(l.map(c=>c.after-c.before))} change`]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]))}
+${card('Common feelings',group(C,c=>c.feel,c=>1).sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>`${esc(k)}: ${l.length}`))}
+${card('By cycle week',group(e,f=>f.cy?'Days '+(Math.floor((f.cy-1)/7)*7+1)+'–'+(Math.floor((f.cy-1)/7)*7+7):'',f=>f).sort((a,b)=>parseInt(a[0].slice(5))-parseInt(b[0].slice(5))).map(([k,l])=>`${k}: energy ${mean(l.map(f=>f.avg))}, overshared ${l.filter(f=>f.over).length} of ${l.length}`))}
+<label>My usual cycle length in days<input type="number" data-pref="len" value="${esc(pref().len||28)}"></label>
+${card('Recent check-ins',C.slice(-10).reverse().map(c=>`${c.date}${c.cycle?', cycle day '+c.cycle:''}: ${esc(c.feel)}, ${esc(c.body)}. ${c.before} → ${c.after}, ${c.result}.${c.note?' '+esc(c.note):''}`))}`}
+const pad=t=>{t=t||'';if(/private box/i.test(t))return `<textarea id="win" data-pad rows="5" placeholder="Tell it here instead"></textarea><button class="wide" data-share="Kept">Keep it private</button>`;
+if(/write|brain dump/i.test(t))return `<textarea data-g="dump" data-pad rows="6" placeholder="Get it all out. Saves as I type.">${esc(db.dump)}</textarea>`;
+return /dhikr/i.test(t)?'<button class="wide" data-tab="Dhikr">📿 Open the dhikr counter</button>':''};
 const NAV=['Today','Help','Dhikr','Faith','Do','Map','Share','More'];
-const TAG={Today:['🔋','Today'],Help:['🤍','Help'],Dhikr:['📿','Dhikr'],Faith:['🕌','Faith'],Do:['✅','Cards'],Map:['🗺️','Drain/give'],Share:['🔒','My box'],More:['⚙️','Settings']};
-const V={Home,Help,Dhikr,Today,Do,Share,Faith,Map,More};
+const TAG={Today:['🔋','Today'],Help:['🤍','Help'],Dhikr:['📿','Dhikr'],Faith:['🕌','Faith'],Do:['✅','Cards'],Map:['🗺️','Drain/give'],Share:['🔒','My box'],More:['⚙️','Settings'],Report:['📊','Report']};
+const V={Home,Check,Report,Help,Dhikr,Today,Do,Share,Faith,Map,More};
 function draw(){const open=[...document.querySelectorAll('details[data-k][open]')].map(e=>e.dataset.k),had=document.querySelector('details[data-k]');
 v.classList.toggle('enter',!v.firstChild);v.innerHTML=V[tab]();top_();if(had)document.querySelectorAll('details[data-k]').forEach(e=>e.open=open.includes(e.dataset.k));
 n.innerHTML=NAV.map(t=>`<button data-tab="${t}" class="${t==tab?'on':''}"><span aria-hidden="true">${TAG[t][0]}</span><br>${TAG[t][1]}</button>`).join('')}
@@ -144,6 +194,9 @@ if(s.m)db.map[s.m].tries.at(-1)[s.f]=num;
 if(s.w)db.map[s.w].worth=!db.map[s.w].worth;
 if(s.new)db.map[s.new].tries.push({date});
 if(b.id=='add'&&task.value.trim())db.map.push({name:task.value.trim(),tries:[{date}]});
+if(s.cset){db.pending[s.cset]=s.val}
+if(s.cmove){const c=db.pending,m=+s.cmove;v.innerHTML='';if(!m)db.pending=null;else if(m>0&&c.i==5){const d=iso(new Date());(db.checks||=[]).push({...c,date:d,time:new Date().toTimeString().slice(0,5),cycle:cycleOn(d)});db.pending=null;tab='Report'}else c.i+=m}
+if(s.quick){hp=s.quick;ha=null;tab='Help';v.innerHTML=''}
 if('help' in s){hp=s.help||null;ha=null;v.innerHTML=''}
 if(s.ha)ha=s.ha;
 if(s.pickd)dk=all()[s.pickd];
@@ -156,9 +209,10 @@ if(s.del&&confirm('Delete this reminder?'))rem().splice(+s.del,1);
 if(s.share){(db.share||=[]).push({at:iso(new Date())+' '+new Date().toTimeString().slice(0,5),kind:s.share,bat:lvl(),text:win.value.trim()});v.innerHTML=''}
 if(s.go){date=s.go;tab='Today';v.innerHTML=''}
 if(b.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='battery-backup-'+date+'.json';a.click();return}
-save();draw()});
-document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(s.pref){pref()[s.pref]=t.value;look();save();return}if(s.d)day()[s.d]=t.value;else if(s.g)db[s.g]=t.value;else if(s.code)(day().blocks[s.code]||={}).code=t.value;else return;save()});
+save();draw();if(s.ha||s.cset=='act')document.querySelector('[data-pad]')?.focus?.()});
+document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(s.ck){db.pending[s.ck]=t.value;save();return}if(s.pref){pref()[s.pref]=t.value;look();save();return}if(s.d)day()[s.d]=t.value;else if(s.g)db[s.g]=t.value;else if(s.code)(day().blocks[s.code]||={}).code=t.value;else return;save()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id=='date'&&t.value){date=t.value;v.innerHTML='';draw()}
 if(t.id=='imp'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(!j.days||!Array.isArray(j.map))throw 0;if(confirm('Replace current data with this backup?')){db={dump:'',notes:'',...j};look();save();draw()}}catch(x){alert('That file is not a Battery backup.')}}});
+if(!db.journal){delete pref().style;db.journal=1;save()}
 look();draw();step=db.onboarded?-1:0;welcome();check();setInterval(check,18e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
